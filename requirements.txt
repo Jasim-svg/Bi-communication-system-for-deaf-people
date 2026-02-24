@@ -1,0 +1,17 @@
+opencv-python
+mediapipe
+numpy
+tensorflow
+keras
+openai-whisper
+vosk
+flask
+flask-cors
+python-dotenv
+pyttsx3
+sounddevice
+scipy
+scikit-learn
+pillow
+matplotlib
+tqdm

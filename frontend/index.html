@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignBridge — Bi-directional Sign Language AI</title>
+  <meta name="description" content="AI-powered real-time bi-directional sign language communication system bridging hearing-impaired and hearing users." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated background -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🤟</span>
+        <div>
+          <span class="logo-name">SignBridge</span>
+          <span class="logo-tagline">AI Communication System</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div id="status-indicator" class="status-badge status-connecting">
+          <span class="status-dot"></span>
+          <span id="status-text">Connecting…</span>
+        </div>
+        <button id="theme-toggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Hero -->
+    <section class="hero">
+      <h1 class="hero-title">Break the <span class="gradient-text">Communication Barrier</span></h1>
+      <p class="hero-sub">Real-time AI translation between Sign Language, Speech, and Text — in all directions.</p>
+      <div class="hero-stats">
+        <div class="stat-pill">🎯 Real-time Detection</div>
+        <div class="stat-pill">🎤 Whisper AI Speech</div>
+        <div class="stat-pill">🧍 ASL Sign Dictionary</div>
+        <div class="stat-pill">🔊 Text-to-Speech</div>
+      </div>
+    </section>
+
+    <!-- Mode Tabs -->
+    <nav class="mode-tabs" role="tablist" aria-label="Communication modes">
+      <button class="tab-btn active" data-tab="sign-to-text" role="tab" aria-selected="true" id="tab-sign">
+        <span class="tab-icon">📷</span>
+        <span>Sign → Text</span>
+      </button>
+      <button class="tab-btn" data-tab="speech-to-text" role="tab" aria-selected="false" id="tab-speech">
+        <span class="tab-icon">🎤</span>
+        <span>Speech → Text</span>
+      </button>
+      <button class="tab-btn" data-tab="text-to-sign" role="tab" aria-selected="false" id="tab-text">
+        <span class="tab-icon">✍️</span>
+        <span>Text → Sign</span>
+      </button>
+    </nav>
+
+    <!-- ── Panel 1: Sign to Text ──────────────────────────────────── -->
+    <section class="panel active" id="panel-sign-to-text" role="tabpanel" aria-labelledby="tab-sign">
+      <div class="panel-grid">
+        <!-- Camera -->
+        <div class="card camera-card">
+          <div class="card-header">
+            <h2>📷 Camera Feed</h2>
+            <div class="card-actions">
+              <button id="start-camera" class="btn btn-primary">Start Camera</button>
+              <button id="stop-camera" class="btn btn-ghost" style="display:none">Stop</button>
+            </div>
+          </div>
+          <div class="camera-container" id="camera-container">
+            <div class="camera-placeholder" id="camera-placeholder">
+              <div class="placeholder-icon">📷</div>
+              <p>Click <strong>Start Camera</strong> to begin sign detection</p>
+            </div>
+            <!-- Stream img (MJPEG from Flask) -->
+            <img id="camera-stream" src="" alt="Sign language camera feed" style="display:none" />
+            <!-- Fallback: local webcam canvas -->
+            <video id="camera-video" autoplay playsinline style="display:none"></video>
+            <canvas id="camera-canvas" style="display:none"></canvas>
+          </div>
+          <div class="camera-footer">
+            <label class="toggle-label">
+              <input type="checkbox" id="use-local-cam" checked />
+              <span class="toggle-slider"></span>
+              Use local camera (no server required)
+            </label>
+          </div>
+        </div>
+
+        <!-- Output -->
+        <div class="card output-card">
+          <div class="card-header">
+            <h2>🔤 Detected Signs</h2>
+            <button id="clear-sign-output" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+
+          <div class="detection-display" id="sign-detection-display">
+            <div class="current-sign" id="current-sign-label">—</div>
+            <div class="confidence-bar-wrap">
+              <div class="confidence-label">Confidence</div>
+              <div class="confidence-bar-bg">
+                <div class="confidence-bar" id="confidence-bar" style="width:0%"></div>
+              </div>
+              <div class="confidence-value" id="confidence-value">0%</div>
+            </div>
+          </div>
+
+          <div class="transcript-box" id="sign-transcript" aria-live="polite" aria-label="Sign transcript">
+            <span class="transcript-placeholder">Detected signs will appear here…</span>
+          </div>
+
+          <div class="output-actions">
+            <button id="speak-sign-output" class="btn btn-accent">🔊 Speak</button>
+            <button id="copy-sign-output" class="btn btn-ghost">📋 Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Panel 2: Speech to Text ────────────────────────────────── -->
+    <section class="panel" id="panel-speech-to-text" role="tabpanel" aria-labelledby="tab-speech" hidden>
+      <div class="panel-grid panel-grid-single">
+        <div class="card speech-card">
+          <div class="card-header">
+            <h2>🎤 Speech Recognition</h2>
+          </div>
+
+          <div class="mic-area">
+            <button id="mic-btn" class="mic-button" aria-label="Record speech">
+              <span class="mic-icon">🎤</span>
+              <span class="mic-rings">
+                <span class="ring ring-1"></span>
+                <span class="ring ring-2"></span>
+                <span class="ring ring-3"></span>
+              </span>
+            </button>
+            <div class="mic-status" id="mic-status">Click to start recording</div>
+
+            <div class="duration-control">
+              <label for="rec-duration">Duration:</label>
+              <input type="range" id="rec-duration" min="3" max="30" value="5" step="1" />
+              <span id="rec-duration-val">5s</span>
+            </div>
+          </div>
+
+          <div class="transcript-box large" id="speech-transcript" aria-live="polite">
+            <span class="transcript-placeholder">Your speech will be transcribed here…</span>
+          </div>
+
+          <div class="output-actions">
+            <button id="speak-speech-output" class="btn btn-accent">🔊 Speak</button>
+            <button id="send-to-sign" class="btn btn-primary">🧍 Convert to Sign</button>
+            <button id="copy-speech-output" class="btn btn-ghost">📋 Copy</button>
+            <button id="clear-speech-output" class="btn btn-ghost">🗑 Clear</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Panel 3: Text to Sign ──────────────────────────────────── -->
+    <section class="panel" id="panel-text-to-sign" role="tabpanel" aria-labelledby="tab-text" hidden>
+      <div class="panel-grid">
+        <!-- Input -->
+        <div class="card input-card">
+          <div class="card-header">
+            <h2>✍️ Enter Text</h2>
+          </div>
+          <textarea id="text-input" class="text-input" placeholder="Type a word, phrase, or sentence…" rows="6" maxlength="500" aria-label="Text input for sign conversion"></textarea>
+          <div class="char-count"><span id="char-count">0</span>/500</div>
+          <div class="output-actions">
+            <button id="convert-btn" class="btn btn-primary">🧍 Convert to Sign</button>
+            <button id="speak-text-input" class="btn btn-accent">🔊 Speak</button>
+            <button id="clear-text-input" class="btn btn-ghost">🗑 Clear</button>
+          </div>
+
+          <!-- Quick phrases -->
+          <div class="quick-phrases">
+            <div class="quick-label">Quick phrases:</div>
+            <div class="quick-btns" id="quick-btns">
+              <button class="quick-btn" data-phrase="hello">Hello</button>
+              <button class="quick-btn" data-phrase="thank you">Thank you</button>
+              <button class="quick-btn" data-phrase="please">Please</button>
+              <button class="quick-btn" data-phrase="help">Help</button>
+              <button class="quick-btn" data-phrase="yes">Yes</button>
+              <button class="quick-btn" data-phrase="no">No</button>
+              <button class="quick-btn" data-phrase="water">Water</button>
+              <button class="quick-btn" data-phrase="stop">Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sign output -->
+        <div class="card sign-output-card">
+          <div class="card-header">
+            <h2>🧍 Sign Sequence</h2>
+            <div class="card-actions">
+              <button id="play-animation" class="btn btn-primary" style="display:none">▶ Animate</button>
+              <button id="clear-sign-display" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+          </div>
+
+          <div id="sign-display" class="sign-display">
+            <div class="sign-placeholder">
+              <div class="placeholder-icon">🧍</div>
+              <p>Sign animation will appear here</p>
+            </div>
+          </div>
+
+          <div class="sign-sequence" id="sign-sequence"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
